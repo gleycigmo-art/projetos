@@ -98,3 +98,16 @@ Valores em uso nas colunas de status que não estão na lista (candidatos às li
 `FEITO NO PI - OK` (~100, com variações de maiúsculas), `Investigação` (19), `Validação` (8),
 `Não fazer` (7), `Parcial` (4), `AG. RELATÓRIO` (4), `RO COM GQ` (4), além de anotações livres.
 Na coluna de turno: `2-` (8), `1--` (4), `3-` (3), `d` (1).
+
+### Senha na coluna de turno
+A coluna "Prog." (turno: N, Q, T, ...) já pedia senha antes das listas: nas abas "Fam" a
+planilha é protegida e essas colunas estão dentro das faixas "BLOQUEADAS" (Revisão →
+Permitir a Edição de Intervalos), tanto no arquivo de 25/11 quanto no de 03/12. Status e
+"Backup" ficam em faixas sem senha. As listas suspensas não mexeram na proteção.
+
+`Status  Programação V0 - OTIMIZADA - COM LISTAS - TURNO LIVRE.xlsx` é o mesmo arquivo com o
+turno liberado: as células de turno das linhas de dados saíram das faixas com senha e
+entraram em faixas sem senha (`Turno_1`, `Turno_2`, ...). Cabeçalhos, fórmulas e as demais
+colunas continuam protegidos exatamente como estavam. Nessa versão **qualquer pessoa** pode
+alterar o turno. Para refazer em outra versão:
+`python3 ferramentas/liberar_turno.py "entrada.xlsx" "saida.xlsx"`.
