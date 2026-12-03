@@ -75,3 +75,26 @@ O arquivo abre no LibreOffice; não foi aberto no Excel.
   a partir do arquivo.
 - As buscas continuam apontando para `G:\...\Quarentena CQPA V1.xlsx`. No navegador esse
   vínculo não atualiza (mostra os últimos valores gravados), mas não impede de salvar.
+
+## Listas suspensas de status e turno
+Arquivo: `Status  Programação V0 - OTIMIZADA - COM LISTAS.xlsx` (a versão otimizada acima, mais as listas).
+
+- **Aba nova `Listas`** (última aba): status em `A2:A15`, **10 linhas em branco de reserva**
+  (`A16:A25`) já incluídas na lista, turnos em `C2:C5` (1, 2, 3, s). Um status novo digitado
+  numa linha de reserva aparece na lista suspensa na hora.
+- **Onde foi aplicada:** nas 11 abas "Fam" (inclui a oculta `Fam 8 - Imp`), nas colunas de
+  status (M, P, S, ...) e na coluna "Prog." ao lado, somente nas linhas de dados – 90.518
+  células. Linhas de cabeçalho e colunas "Observação" ficaram de fora. `Dissolução` não tem
+  esses campos e não foi alterada.
+- **Tipo aviso, não bloqueio:** digitar algo fora da lista abre a pergunta "Deseja manter
+  assim mesmo?". Motivo: hoje há 243 células de status com valores fora da lista enviada.
+- A lista de analistas que já existia nas colunas "Backup" foi mantida.
+- Um status novo **não ganha cor sozinho**: precisa de regra na formatação condicional (e na
+  legenda do script de manutenção).
+- Colar com `Ctrl+V` por cima de uma célula ainda substitui a lista dela; `Ctrl+Shift+V` preserva.
+- Para aplicar em outra versão do arquivo: `python3 ferramentas/adicionar_listas.py "entrada.xlsx" "saida.xlsx"`.
+
+Valores em uso nas colunas de status que não estão na lista (candidatos às linhas de reserva):
+`FEITO NO PI - OK` (~100, com variações de maiúsculas), `Investigação` (19), `Validação` (8),
+`Não fazer` (7), `Parcial` (4), `AG. RELATÓRIO` (4), `RO COM GQ` (4), além de anotações livres.
+Na coluna de turno: `2-` (8), `1--` (4), `3-` (3), `d` (1).
