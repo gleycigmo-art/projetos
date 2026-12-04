@@ -20,6 +20,7 @@ const SENHA: string = "";   // <<< ESCREVA AQUI, ENTRE AS ASPAS, A SENHA DE PROT
  *
  * Abas protegidas: a senha vai na PRIMEIRA LINHA deste script (const SENHA = "...").
  * O script tira a proteção de cada aba só durante a execução e protege de novo, com as mesmas opções.
+ * Sublinhados ondulados laranja no editor são avisos de desempenho, não erros: o script roda assim mesmo.
  * Não deixe o script salvo com a senha escrita: apague a senha depois de usar.
  */
 
@@ -195,47 +196,32 @@ function criar(sheet: ExcelScript.Worksheet, p: Passo) {
   cf.setStopIfTrue(parar);
 }
 
-// Tira a proteção da aba durante a execução (usa a senha da primeira linha).
-// Devolve "desprotegida" se tirou, ou "nada" se a aba não estava protegida.
-function liberar(sheet: ExcelScript.Worksheet): string {
-  const prot = sheet.getProtection();
-  if (!prot.getProtected()) return "nada";
-  prot.unprotect(SENHA);
-  if (prot.getProtected()) {
-    throw new Error("não consegui tirar a proteção: confira a senha na primeira linha do script");
-  }
-  return "desprotegida";
-}
-
-// Devolve a proteção como estava antes.
-function restaurar(sheet: ExcelScript.Worksheet, modo: string, opcoes: ExcelScript.WorksheetProtectionOptions) {
-  if (modo === "desprotegida") sheet.getProtection().protect(opcoes, SENHA);
-}
-
 function main(workbook: ExcelScript.Workbook) {
   const resumo: string[] = [];
   for (const sheet of workbook.getWorksheets()) {
     const nome = sheet.getName();
-    let modo = "nada";
-    let opcoes: ExcelScript.WorksheetProtectionOptions = {};
-    try {
-      const passos = planejar(sheet);
-      if (!passos) continue;
-      opcoes = sheet.getProtection().getOptions();
-      modo = liberar(sheet);
-      const antes = sheet.getRange().getConditionalFormats().length;
-      sheet.getRange().clearAllConditionalFormats();
-      // cada regra nova entra no topo da prioridade, por isso cria da última para a primeira
-      for (let i = passos.length - 1; i >= 0; i--) criar(sheet, passos[i]);
-      resumo.push(`OK   ${nome}: ${antes} regras -> ${passos.length}`);
-    } catch (erro) {
-      resumo.push(`ERRO ${nome}: ${erro}`);
+    const passos = planejar(sheet);
+    if (!passos) continue;   // não é uma aba de família
+
+    // Tira a proteção só durante a limpeza (com a senha da primeira linha).
+    // Se a senha estiver errada, o Excel para o script aqui, antes de mudar esta aba.
+    const prot = sheet.getProtection();
+    const protegida = prot.getProtected();
+    if (protegida && SENHA === "") {
+      resumo.push(`PULEI ${nome}: aba protegida; escreva a senha na primeira linha do script`);
+      continue;
     }
-    try {
-      restaurar(sheet, modo, opcoes);
-    } catch (erro) {
-      resumo.push(`ATENÇÃO ${nome}: não consegui proteger de novo (${erro})`);
-    }
+    const opcoes: ExcelScript.WorksheetProtectionOptions = protegida ? prot.getOptions() : {};
+    if (protegida) prot.unprotect(SENHA);
+
+    const tudo = sheet.getRange();
+    const antes = tudo.getConditionalFormats().length;
+    tudo.clearAllConditionalFormats();
+    // cada regra nova entra no topo da prioridade, por isso cria da última para a primeira
+    for (let i = passos.length - 1; i >= 0; i--) criar(sheet, passos[i]);
+
+    if (protegida) prot.protect(opcoes, SENHA);   // protege de novo, com as mesmas opções
+    resumo.push(`OK   ${nome}: ${antes} regras -> ${passos.length}${protegida ? " (protegida de novo)" : ""}`);
   }
   console.log(resumo.join("\n"));
 }
