@@ -19,7 +19,7 @@ const SENHA: string = "";   // <<< ESCREVA AQUI, ENTRE AS ASPAS, A SENHA DE PROT
  * Rode quando ninguém estiver editando o arquivo e confira o resumo no painel de saída.
  *
  * Abas protegidas: a senha vai na PRIMEIRA LINHA deste script (const SENHA = "...").
- * O script suspende a proteção só durante a execução e a devolve como estava.
+ * O script tira a proteção de cada aba só durante a execução e protege de novo, com as mesmas opções.
  * Não deixe o script salvo com a senha escrita: apague a senha depois de usar.
  */
 
@@ -195,27 +195,21 @@ function criar(sheet: ExcelScript.Worksheet, p: Passo) {
   cf.setStopIfTrue(parar);
 }
 
-// Libera a aba protegida durante a execução.
-// Devolve como liberou: "nada" (não estava protegida), "pausa" ou "desprotegida".
+// Tira a proteção da aba durante a execução (usa a senha da primeira linha).
+// Devolve "desprotegida" se tirou, ou "nada" se a aba não estava protegida.
 function liberar(sheet: ExcelScript.Worksheet): string {
   const prot = sheet.getProtection();
-  if (!prot.getProtected() || prot.getIsPaused()) return "nada";
-  if (prot.getIsPasswordProtected() && SENHA === "") {
-    throw new Error("aba protegida por senha: escreva a senha na primeira linha do script");
-  }
-  if (prot.getCanPauseProtection()) {
-    prot.pauseProtection(SENHA);   // suspende só para esta execução
-    return "pausa";
-  }
+  if (!prot.getProtected()) return "nada";
   prot.unprotect(SENHA);
+  if (prot.getProtected()) {
+    throw new Error("não consegui tirar a proteção: confira a senha na primeira linha do script");
+  }
   return "desprotegida";
 }
 
 // Devolve a proteção como estava antes.
 function restaurar(sheet: ExcelScript.Worksheet, modo: string, opcoes: ExcelScript.WorksheetProtectionOptions) {
-  const prot = sheet.getProtection();
-  if (modo === "pausa") prot.resumeProtection();
-  if (modo === "desprotegida") prot.protect(opcoes, SENHA);
+  if (modo === "desprotegida") sheet.getProtection().protect(opcoes, SENHA);
 }
 
 function main(workbook: ExcelScript.Workbook) {
@@ -227,7 +221,7 @@ function main(workbook: ExcelScript.Workbook) {
     try {
       const passos = planejar(sheet);
       if (!passos) continue;
-      opcoes = sheet.getProtection().getSavedOptions();
+      opcoes = sheet.getProtection().getOptions();
       modo = liberar(sheet);
       const antes = sheet.getRange().getConditionalFormats().length;
       sheet.getRange().clearAllConditionalFormats();
