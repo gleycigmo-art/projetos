@@ -1,21 +1,34 @@
 /**
- * Reaplica a formatação condicional padrão da planilha "Status Programação V0".
+ * Limpa e reaplica a formatação condicional da planilha "Status Programação".
  *
- * O que faz, em cada aba listada em ABAS:
- *   1. apaga TODAS as regras de formatação condicional da aba;
- *   2. recria o conjunto padrão (cerca de 34 regras por aba, em colunas inteiras).
- * Não altera valores, fórmulas nem a formatação normal das células.
+ * O que faz em cada aba que tem o cabeçalho "Entrada CQ" na coluna D (e na aba "Dissolução"):
+ *   1. apaga TODAS as regras de formatação condicional da aba (inclusive as duplicadas);
+ *   2. recria só as regras necessárias (cerca de 35 por aba).
+ * Não altera valores, fórmulas, listas suspensas, proteção nem a formatação normal das células.
+ *
+ * As colunas são encontradas sozinhas pela linha de cabeçalho ("Entrada CQ"):
+ *   - coluna com título "T"            -> turno; a da esquerda é o status;
+ *   - coluna logo depois do "T"        -> Responsável (verde quando preenchida);
+ *   - coluna seguinte                  -> Particularidade (sem cores de status);
+ *   - colunas K e L                    -> cluster (Crítico / Estq Interno Abaixo / Ok).
+ * Por isso continua funcionando se forem incluídas novas colunas de teste no mesmo padrão.
  *
  * Como usar: Excel > guia "Automatizar" > "Novo Script" > colar este código > "Executar".
- * Rode primeiro em uma CÓPIA do arquivo e confira as cores.
+ * Rode quando ninguém estiver editando o arquivo e confira o resumo no painel de saída.
  *
- * Gerado automaticamente a partir das regras do arquivo em 03/12/2026.
+ * Abas protegidas: escreva a senha de proteção das abas em SENHA, logo abaixo, antes de executar.
+ * O script suspende a proteção só durante a execução e a devolve como estava.
+ * Não salve o script com a senha escrita: apague a senha depois de usar.
  */
+
+const SENHA = "";   // senha de proteção das abas "Fam" (deixe "" se não houver)
 
 // Legenda: [tipo, valor, cor de fundo, cor da fonte, negrito, parar se verdadeiro]
 //   tipo "eq" = valor da célula igual a | "ne" = diferente de | "contains" = texto contém
 type Regra = [string, string, string | null, string | null, boolean, boolean];
-const LEGENDA: Regra[] = [
+
+// Cores dos status (na ordem de prioridade). Para incluir um status novo, copie uma linha.
+const STATUS: Regra[] = [
   ["eq", "\"F1A-HPLC\"", "#CCCC00", null, false, true],
   ["eq", "\"E2-HPLC\"", "#CCCC00", null, false, true],
   ["eq", "\"AG. CONF. PROC - E2\"", "#FFE699", null, false, true],
@@ -45,158 +58,177 @@ const LEGENDA: Regra[] = [
   ["eq", "\"AG. LEITURA\"", "#990000", "#FFFFFF", false, true],
   ["eq", "\"ROA\"", "#666699", "#FFFFFF", false, true],
   ["eq", "\"APROVADO\"", "#00B050", null, false, true],
+];
+
+// Colunas de cluster (K e L) – vindas da planilha de quarentena.
+const CLUSTER: Regra[] = [
   ["contains", "Crítico", "#FF0000", "#FFFFFF", true, true],
   ["contains", "Estq Interno Abaixo", "#FFD966", null, true, true],
   ["contains", "Ok", "#92D050", null, true, true],
+];
+
+// Colunas "Responsável": rosa quando "N", verde quando preenchida.
+const RESPONSAVEL: Regra[] = [
   ["eq", "\"N\"", "#FFC7CE", "#9C0006", false, false],
   ["ne", "\"\"", "#00B050", null, false, false],
 ];
 
-// Para cada aba: lista de [índice na LEGENDA, colunas], na ordem de prioridade.
-const ABAS: { aba: string; regras: [number, string][] }[] = [
-  { aba: "Fam 8 - Imp", regras: [
-    [0, "J:AQ"], [1, "J:AQ"], [2, "J:AQ"], [3, "J:AQ"], [4, "J:AQ"], [5, "J:AQ"], [6, "J:AQ"], [7, "J:AQ"],
-    [8, "J:AQ"], [9, "J:AQ"], [10, "J:AQ"], [11, "J:AQ"], [12, "J:AQ"], [13, "J:AQ"], [14, "J:AQ"],
-    [15, "J:AQ"], [16, "J:AQ"], [17, "J:AQ"], [18, "J:AQ"], [19, "J:AQ"], [20, "J:AQ"], [21, "J:AQ"],
-    [22, "J:AQ"], [23, "J:AQ"], [24, "J:AQ"], [25, "J:AQ"], [26, "J:AQ"], [27, "J:AQ"], [28, "J:AQ"],
-    [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Dissolução", regras: [
-    [29, "E:E,L:L,S:S"], [30, "E:E,L:L,S:S"], [31, "E:E,L:L,S:S"], [0, "E:E,L:L,S:S"], [1, "E:E,L:L,S:S"],
-    [2, "E:E,L:L,S:S"], [3, "E:E,L:L,S:S"], [4, "E:E,L:L,S:S"], [5, "E:E,L:L,S:S"], [6, "E:E,L:L,S:S"],
-    [7, "E:E,L:L,S:S"], [8, "E:E,L:L,S:S"], [9, "E:E,L:L,S:S"], [10, "E:E,L:L,S:S"], [11, "E:E,L:L,S:S"],
-    [12, "E:E,L:L,S:S"], [13, "E:E,L:L,S:S"], [14, "E:E,L:L,S:S"], [15, "E:E,L:L,S:S"], [16, "E:E,L:L,S:S"],
-    [17, "E:E,L:L,S:S"], [18, "E:E,L:L,S:S"], [19, "E:E,L:L,S:S"], [20, "E:E,L:L,S:S"], [21, "E:E,L:L,S:S"],
-    [22, "E:E,L:L,S:S"], [23, "E:E,L:L,S:S"], [24, "E:E,L:L,S:S"], [25, "E:E,L:L,S:S"], [26, "E:E,L:L,S:S"],
-    [27, "E:E,L:L,S:S"], [28, "E:E,L:L,S:S"],
-  ] },
-  { aba: "Fam - Torsilax", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS,AV:AV"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS,AV:AV"], [0, "J:AV"], [1, "J:AV"],
-    [2, "J:AV"], [3, "J:AV"], [4, "J:AV"], [5, "J:AV"], [6, "J:AV"], [7, "J:AV"], [8, "J:AV"], [9, "J:AV"],
-    [10, "J:AV"], [11, "J:AV"], [12, "J:AV"], [13, "J:AV"], [14, "J:AV"], [15, "J:AV"], [16, "J:AV"],
-    [17, "J:AV"], [18, "J:AV"], [19, "J:AV"], [20, "J:AV"], [21, "J:AV"], [22, "J:AV"], [23, "J:AV"],
-    [24, "J:AV"], [25, "J:AV"], [26, "J:AV"], [27, "J:AV"], [28, "J:AV"], [29, "K:L"], [30, "K:L"],
-    [31, "K:L"],
-  ] },
-  { aba: "Fam  - Flavonid", regras: [
-    [20, "J:K"], [32, "O:O,R:R,U:U,W:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"], [0, "J:AV"], [1, "J:AV"], [2, "J:AV"],
-    [3, "J:AV"], [4, "J:AV"], [5, "J:AV"], [6, "J:AV"], [7, "J:AV"], [8, "J:AV"], [9, "J:AV"], [10, "J:AV"],
-    [11, "J:AV"], [12, "J:AV"], [13, "J:AV"], [14, "J:AV"], [15, "J:AV"], [16, "J:AV"], [17, "J:AV"],
-    [18, "J:AV"], [19, "J:AV"], [21, "J:AV"], [22, "J:AV"], [23, "J:AV"], [24, "J:AV"], [25, "J:AV"],
-    [26, "J:AV"], [27, "J:AV"], [28, "J:AV"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Fam - Doralgina", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"], [0, "J:AV"], [1, "J:AV"], [2, "J:AV"],
-    [3, "J:AV"], [4, "J:AV"], [5, "J:AV"], [6, "J:AV"], [7, "J:AV"], [8, "J:AV"], [9, "J:AV"], [10, "J:AV"],
-    [11, "J:AV"], [12, "J:AV"], [13, "J:AV"], [14, "J:AV"], [15, "J:AV"], [16, "J:AV"], [17, "J:AV"],
-    [18, "J:AV"], [19, "J:AV"], [20, "J:AV"], [21, "J:AV"], [22, "J:AV"], [23, "J:AV"], [24, "J:AV"],
-    [25, "J:AV"], [26, "J:AV"], [27, "J:AV"], [28, "J:AV"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Fam  - Dipirona", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"], [0, "J:AV"], [1, "J:AV"], [2, "J:AV"],
-    [3, "J:AV"], [4, "J:AV"], [5, "J:AV"], [6, "J:AV"], [7, "J:AV"], [8, "J:AV"], [9, "J:AV"], [10, "J:AV"],
-    [11, "J:AV"], [12, "J:AV"], [13, "J:AV"], [14, "J:AV"], [15, "J:AV"], [16, "J:AV"], [17, "J:AV"],
-    [18, "J:AV"], [19, "J:AV"], [20, "J:AV"], [21, "J:AV"], [22, "J:AV"], [23, "J:AV"], [24, "J:AV"],
-    [25, "J:AV"], [26, "J:AV"], [27, "J:AV"], [28, "J:AV"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Fam - Neolefrin", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"], [0, "J:AT"], [1, "J:AT"], [2, "J:AT"],
-    [3, "J:AT"], [4, "J:AT"], [5, "J:AT"], [6, "J:AT"], [7, "J:AT"], [8, "J:AT"], [9, "J:AT"], [10, "J:AT"],
-    [11, "J:AT"], [12, "J:AT"], [13, "J:AT"], [14, "J:AT"], [15, "J:AT"], [16, "J:AT"], [17, "J:AT"],
-    [18, "J:AT"], [19, "J:AT"], [20, "J:AT"], [21, "J:AT"], [22, "J:AT"], [23, "J:AT"], [24, "J:AT"],
-    [25, "J:AT"], [26, "J:AT"], [27, "J:AT"], [28, "J:AT"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Fam - Losartana", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"], [0, "J:AS"], [1, "J:AS"], [2, "J:AS"],
-    [3, "J:AS"], [4, "J:AS"], [5, "J:AS"], [6, "J:AS"], [7, "J:AS"], [8, "J:AS"], [9, "J:AS"], [10, "J:AS"],
-    [11, "J:AS"], [12, "J:AS"], [13, "J:AS"], [14, "J:AS"], [15, "J:AS"], [16, "J:AS"], [17, "J:AS"],
-    [18, "J:AS"], [19, "J:AS"], [20, "J:AS"], [21, "J:AS"], [22, "J:AS"], [23, "J:AS"], [24, "J:AS"],
-    [25, "J:AS"], [26, "J:AS"], [27, "J:AS"], [28, "J:AS"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: " Fam - Dermo - Semissólidos", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP,AS:AS"], [0, "J:AS"], [1, "J:AS"], [2, "J:AS"],
-    [3, "J:AS"], [4, "J:AS"], [5, "J:AS"], [6, "J:AS"], [7, "J:AS"], [8, "J:AS"], [9, "J:AS"], [10, "J:AS"],
-    [11, "J:AS"], [12, "J:AS"], [13, "J:AS"], [14, "J:AS"], [15, "J:AS"], [16, "J:AS"], [17, "J:AS"],
-    [18, "J:AS"], [19, "J:AS"], [20, "J:AS"], [21, "J:AS"], [22, "J:AS"], [23, "J:AS"], [24, "J:AS"],
-    [25, "J:AS"], [26, "J:AS"], [27, "J:AS"], [28, "J:AS"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Fam - Liquidos", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"], [0, "J:AQ"], [1, "J:AQ"], [2, "J:AQ"],
-    [3, "J:AQ"], [4, "J:AQ"], [5, "J:AQ"], [6, "J:AQ"], [7, "J:AQ"], [8, "J:AQ"], [9, "J:AQ"], [10, "J:AQ"],
-    [11, "J:AQ"], [12, "J:AQ"], [13, "J:AQ"], [14, "J:AQ"], [15, "J:AQ"], [16, "J:AQ"], [17, "J:AQ"],
-    [18, "J:AQ"], [19, "J:AQ"], [20, "J:AQ"], [21, "J:AQ"], [22, "J:AQ"], [23, "J:AQ"], [24, "J:AQ"],
-    [25, "J:AQ"], [26, "J:AQ"], [27, "J:AQ"], [28, "J:AQ"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Fam - Estéreis - Aerossóis", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"], [0, "J:AQ"], [1, "J:AQ"], [2, "J:AQ"],
-    [3, "J:AQ"], [4, "J:AQ"], [5, "J:AQ"], [6, "J:AQ"], [7, "J:AQ"], [8, "J:AQ"], [9, "J:AQ"], [10, "J:AQ"],
-    [11, "J:AQ"], [12, "J:AQ"], [13, "J:AQ"], [14, "J:AQ"], [15, "J:AQ"], [16, "J:AQ"], [17, "J:AQ"],
-    [18, "J:AQ"], [19, "J:AQ"], [20, "J:AQ"], [21, "J:AQ"], [22, "J:AQ"], [23, "J:AQ"], [24, "J:AQ"],
-    [25, "J:AQ"], [26, "J:AQ"], [27, "J:AQ"], [28, "J:AQ"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-  { aba: "Fam FQ", regras: [
-    [32, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"],
-    [33, "O:O,R:R,U:U,X:X,AA:AA,AD:AD,AG:AG,AJ:AJ,AM:AM,AP:AP"], [0, "J:AS"], [1, "J:AS"], [2, "J:AS"],
-    [3, "J:AS"], [4, "J:AS"], [5, "J:AS"], [6, "J:AS"], [7, "J:AS"], [8, "J:AS"], [9, "J:AS"], [10, "J:AS"],
-    [11, "J:AS"], [12, "J:AS"], [13, "J:AS"], [14, "J:AS"], [15, "J:AS"], [16, "J:AS"], [17, "J:AS"],
-    [18, "J:AS"], [19, "J:AS"], [20, "J:AS"], [21, "J:AS"], [22, "J:AS"], [23, "J:AS"], [24, "J:AS"],
-    [25, "J:AS"], [26, "J:AS"], [27, "J:AS"], [28, "J:AS"], [29, "K:L"], [30, "K:L"], [31, "K:L"],
-  ] },
-];
+const COLUNA_CLUSTER = "K:L";
+const PRIMEIRA_COLUNA = "J";          // início da área com cores de status
+const ABA_DISSOLUCAO = "Dissolução";  // layout próprio: status nas colunas E, L e S
+const COLUNAS_DISSOLUCAO = "E:E,L:L,S:S";
+const LINHAS_PROCURA = 300;           // procura "Entrada CQ" nas primeiras linhas da coluna D
+
+function letra(indice: number): string {   // 0 -> A, 25 -> Z, 26 -> AA
+  let n = indice + 1;
+  let s = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function numero(col: string): number {     // A -> 0
+  let n = 0;
+  for (const ch of col) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+
+function texto(v: string | number | boolean): string {
+  return String(v === null || v === undefined ? "" : v).trim();
+}
+
+// Junta colunas vizinhas em faixas: [9,10,11,13] -> "J:L,N:N"
+function faixas(colunas: number[]): string {
+  const ord = colunas.slice().sort((a, b) => a - b);
+  const partes: string[] = [];
+  let i = 0;
+  while (i < ord.length) {
+    let j = i;
+    while (j + 1 < ord.length && ord[j + 1] === ord[j] + 1) j++;
+    partes.push(letra(ord[i]) + ":" + letra(ord[j]));
+    i = j + 1;
+  }
+  return partes.join(",");
+}
+
+type Passo = { colunas: string; regra: Regra | null; semCor?: string };
+
+// Monta a lista de regras da aba, na ordem de prioridade (a primeira vence).
+function planejar(sheet: ExcelScript.Worksheet): Passo[] | null {
+  if (sheet.getName() === ABA_DISSOLUCAO) {
+    return CLUSTER.concat(STATUS).map((r) => ({ colunas: COLUNAS_DISSOLUCAO, regra: r }));
+  }
+  const colD = sheet.getRange("D1:D" + LINHAS_PROCURA).getValues();
+  let linha = -1;
+  for (let i = 0; i < colD.length; i++) {
+    if (texto(colD[i][0]) === "Entrada CQ") { linha = i; break; }
+  }
+  if (linha < 0) return null;   // não é uma aba de família
+
+  const usada = sheet.getUsedRange();
+  if (!usada) return null;
+  const largura = usada.getColumnIndex() + usada.getColumnCount();
+  const cab = sheet.getRangeByIndexes(linha, 0, 1, largura).getValues()[0].map(texto);
+  let ultima = -1;
+  for (let c = 0; c < cab.length; c++) if (cab[c] !== "") ultima = c;
+
+  const inicio = numero(PRIMEIRA_COLUNA);
+  const resp: number[] = [];
+  const partic: number[] = [];
+  for (let c = numero("M"); c <= ultima; c++) {
+    if (cab[c].toUpperCase() === "T") { resp.push(c + 1); partic.push(c + 2); }
+  }
+  const status: number[] = [];
+  for (let c = inicio; c <= Math.max(ultima, inicio); c++) {
+    if (partic.indexOf(c) < 0) status.push(c);
+  }
+
+  const passos: Passo[] = [];
+  if (resp.length > 0) {
+    const r = faixas(resp);
+    const titulo = cab[resp[0]];
+    // o título "Responsável Análise" das linhas de cabeçalho não fica verde
+    if (titulo !== "") passos.push({ colunas: r, regra: null, semCor: titulo });
+    for (const regra of RESPONSAVEL) passos.push({ colunas: r, regra });
+  }
+  for (const regra of STATUS) passos.push({ colunas: faixas(status), regra });
+  for (const regra of CLUSTER) passos.push({ colunas: COLUNA_CLUSTER, regra });
+  return passos;
+}
+
+function criar(sheet: ExcelScript.Worksheet, p: Passo) {
+  const alvo = sheet.getRanges(p.colunas);
+  if (p.regra === null) {
+    const cf = alvo.addConditionalFormat(ExcelScript.ConditionalFormatType.cellValue);
+    cf.getCellValue()!.setRule({
+      formula1: "=\"" + (p.semCor ?? "").replace(/"/g, "\"\"") + "\"",
+      operator: ExcelScript.ConditionalCellValueOperator.equalTo,
+    });
+    cf.setStopIfTrue(true);   // sem formato: só impede as regras de baixo
+    return;
+  }
+  const [tipo, valor, fundo, fonte, negrito, parar] = p.regra;
+  let cf: ExcelScript.ConditionalFormat;
+  let formato: ExcelScript.ConditionalRangeFormat;
+  if (tipo === "contains") {
+    cf = alvo.addConditionalFormat(ExcelScript.ConditionalFormatType.containsText);
+    const t = cf.getTextComparison()!;
+    t.setRule({ operator: ExcelScript.ConditionalTextOperator.contains, text: valor });
+    formato = t.getFormat();
+  } else {
+    cf = alvo.addConditionalFormat(ExcelScript.ConditionalFormatType.cellValue);
+    const v = cf.getCellValue()!;
+    v.setRule({
+      formula1: "=" + valor,
+      operator: tipo === "ne"
+        ? ExcelScript.ConditionalCellValueOperator.notEqualTo
+        : ExcelScript.ConditionalCellValueOperator.equalTo,
+    });
+    formato = v.getFormat();
+  }
+  if (fundo) formato.getFill().setColor(fundo);
+  if (fonte) formato.getFont().setColor(fonte);
+  if (negrito) formato.getFont().setBold(true);
+  cf.setStopIfTrue(parar);
+}
+
+// Libera a aba protegida durante a execução; devolve a função que restaura a proteção.
+function liberar(sheet: ExcelScript.Worksheet): () => void {
+  const prot = sheet.getProtection();
+  if (!prot.getProtected() || prot.getIsPaused()) return () => {};
+  if (prot.getIsPasswordProtected() && SENHA === "") {
+    throw new Error("aba protegida por senha: preencha SENHA no início do script");
+  }
+  if (prot.getCanPauseProtection()) {
+    prot.pauseProtection(SENHA);           // suspende só para esta execução
+    return () => prot.resumeProtection();
+  }
+  const opcoes = prot.getSavedOptions();
+  prot.unprotect(SENHA);
+  return () => prot.protect(opcoes, SENHA);
+}
 
 function main(workbook: ExcelScript.Workbook) {
   const resumo: string[] = [];
-  for (const cfg of ABAS) {
-    const sheet = workbook.getWorksheet(cfg.aba);
-    if (!sheet) {
-      resumo.push(`Aba não encontrada (ignorada): "${cfg.aba}"`);
-      continue;
-    }
+  for (const sheet of workbook.getWorksheets()) {
+    const nome = sheet.getName();
+    let restaurar: () => void = () => {};
     try {
+      const passos = planejar(sheet);
+      if (!passos) continue;
+      restaurar = liberar(sheet);
+      const antes = sheet.getRange().getConditionalFormats().length;
       sheet.getRange().clearAllConditionalFormats();
-      // Cada regra nova entra no topo da lista de prioridade, por isso
-      // a criação vai da última para a primeira.
-      let criadas = 0;
-      for (let i = cfg.regras.length - 1; i >= 0; i--) {
-        const [indice, colunas] = cfg.regras[i];
-        const [tipo, valor, fundo, fonte, negrito, parar] = LEGENDA[indice];
-        const alvo = colunas.indexOf(",") >= 0 ? sheet.getRanges(colunas) : sheet.getRange(colunas);
-        let cf: ExcelScript.ConditionalFormat;
-        let formato: ExcelScript.ConditionalRangeFormat;
-        if (tipo === "contains") {
-          cf = alvo.addConditionalFormat(ExcelScript.ConditionalFormatType.containsText);
-          const texto = cf.getTextComparison()!;
-          texto.setRule({ operator: ExcelScript.ConditionalTextOperator.contains, text: valor });
-          formato = texto.getFormat();
-        } else {
-          cf = alvo.addConditionalFormat(ExcelScript.ConditionalFormatType.cellValue);
-          const celula = cf.getCellValue()!;
-          celula.setRule({
-            formula1: "=" + valor,
-            operator: tipo === "ne"
-              ? ExcelScript.ConditionalCellValueOperator.notEqualTo
-              : ExcelScript.ConditionalCellValueOperator.equalTo,
-          });
-          formato = celula.getFormat();
-        }
-        if (fundo) formato.getFill().setColor(fundo);
-        if (fonte) formato.getFont().setColor(fonte);
-        if (negrito) formato.getFont().setBold(true);
-        cf.setStopIfTrue(parar);
-        criadas++;
-      }
-      resumo.push(`OK  "${cfg.aba}": ${criadas} regras recriadas`);
+      // cada regra nova entra no topo da prioridade, por isso cria da última para a primeira
+      for (let i = passos.length - 1; i >= 0; i--) criar(sheet, passos[i]);
+      resumo.push(`OK   ${nome}: ${antes} regras -> ${passos.length}`);
     } catch (erro) {
-      resumo.push(`ERRO em "${cfg.aba}": ${erro}`);
+      resumo.push(`ERRO ${nome}: ${erro}`);
+    } finally {
+      try { restaurar(); } catch (erro) { resumo.push(`ATENÇÃO ${nome}: não consegui proteger de novo (${erro})`); }
     }
   }
   console.log(resumo.join("\n"));

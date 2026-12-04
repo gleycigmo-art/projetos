@@ -111,3 +111,18 @@ entraram em faixas sem senha (`Turno_1`, `Turno_2`, ...). Cabeçalhos, fórmulas
 colunas continuam protegidos exatamente como estavam. Nessa versão **qualquer pessoa** pode
 alterar o turno. Para refazer em outra versão:
 `python3 ferramentas/liberar_turno.py "entrada.xlsx" "saida.xlsx"`.
+
+## Versão V4 (04/12) e script novo de limpeza
+- `Status  Programação V4 (1).xlsx` (com a coluna "Particularidade" em cada teste) já voltou a
+  ter **59.459 regras** de formatação condicional (eram 404) e 59 mil estilos de regra.
+- O `SCRIPT - Reaplicar formatação condicional.ts` foi refeito: ele **encontra as colunas
+  sozinho** pela linha de cabeçalho ("Entrada CQ" na coluna D; título "T" = turno; à esquerda
+  o status; à direita Responsável e Particularidade), então continua certo se novas colunas
+  de teste forem incluídas no mesmo padrão. Recria 35 regras por aba "Fam" (32 em
+  `Fam 8 - Imp` e `Dissolução`).
+- Abas protegidas: preencher `SENHA` no início do script; a proteção é suspensa só durante a
+  execução e volta como estava.
+- Teste feito aqui: o script foi executado numa simulação com os dados do V4 e as cores
+  resultantes foram comparadas célula a célula com as atuais: só muda `Fam - Torsilax` W12
+  (nome de responsável sem o verde, que passa a ficar verde). Os títulos "Responsável
+  Análise" continuam sem cor. O script não foi executado no Excel real.
