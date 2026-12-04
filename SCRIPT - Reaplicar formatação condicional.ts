@@ -1,3 +1,5 @@
+const SENHA: string = "";   // <<< ESCREVA AQUI, ENTRE AS ASPAS, A SENHA DE PROTEÇÃO DAS ABAS "Fam"
+
 /**
  * Limpa e reaplica a formatação condicional da planilha "Status Programação".
  *
@@ -16,12 +18,10 @@
  * Como usar: Excel > guia "Automatizar" > "Novo Script" > colar este código > "Executar".
  * Rode quando ninguém estiver editando o arquivo e confira o resumo no painel de saída.
  *
- * Abas protegidas: escreva a senha de proteção das abas em SENHA, logo abaixo, antes de executar.
+ * Abas protegidas: a senha vai na PRIMEIRA LINHA deste script (const SENHA = "...").
  * O script suspende a proteção só durante a execução e a devolve como estava.
- * Não salve o script com a senha escrita: apague a senha depois de usar.
+ * Não deixe o script salvo com a senha escrita: apague a senha depois de usar.
  */
-
-const SENHA = "";   // senha de proteção das abas "Fam" (deixe "" se não houver)
 
 // Legenda: [tipo, valor, cor de fundo, cor da fonte, negrito, parar se verdadeiro]
 //   tipo "eq" = valor da célula igual a | "ne" = diferente de | "contains" = texto contém
@@ -131,7 +131,7 @@ function planejar(sheet: ExcelScript.Worksheet): Passo[] | null {
   const usada = sheet.getUsedRange();
   if (!usada) return null;
   const largura = usada.getColumnIndex() + usada.getColumnCount();
-  const cab = sheet.getRangeByIndexes(linha, 0, 1, largura).getValues()[0].map(texto);
+  const cab = sheet.getRangeByIndexes(linha, 0, 1, largura).getValues()[0].map((v: string | number | boolean) => texto(v));
   let ultima = -1;
   for (let c = 0; c < cab.length; c++) if (cab[c] !== "") ultima = c;
 
@@ -195,31 +195,40 @@ function criar(sheet: ExcelScript.Worksheet, p: Passo) {
   cf.setStopIfTrue(parar);
 }
 
-// Libera a aba protegida durante a execução; devolve a função que restaura a proteção.
-function liberar(sheet: ExcelScript.Worksheet): () => void {
+// Libera a aba protegida durante a execução.
+// Devolve como liberou: "nada" (não estava protegida), "pausa" ou "desprotegida".
+function liberar(sheet: ExcelScript.Worksheet): string {
   const prot = sheet.getProtection();
-  if (!prot.getProtected() || prot.getIsPaused()) return () => {};
+  if (!prot.getProtected() || prot.getIsPaused()) return "nada";
   if (prot.getIsPasswordProtected() && SENHA === "") {
-    throw new Error("aba protegida por senha: preencha SENHA no início do script");
+    throw new Error("aba protegida por senha: escreva a senha na primeira linha do script");
   }
   if (prot.getCanPauseProtection()) {
-    prot.pauseProtection(SENHA);           // suspende só para esta execução
-    return () => prot.resumeProtection();
+    prot.pauseProtection(SENHA);   // suspende só para esta execução
+    return "pausa";
   }
-  const opcoes = prot.getSavedOptions();
   prot.unprotect(SENHA);
-  return () => prot.protect(opcoes, SENHA);
+  return "desprotegida";
+}
+
+// Devolve a proteção como estava antes.
+function restaurar(sheet: ExcelScript.Worksheet, modo: string, opcoes: ExcelScript.WorksheetProtectionOptions) {
+  const prot = sheet.getProtection();
+  if (modo === "pausa") prot.resumeProtection();
+  if (modo === "desprotegida") prot.protect(opcoes, SENHA);
 }
 
 function main(workbook: ExcelScript.Workbook) {
   const resumo: string[] = [];
   for (const sheet of workbook.getWorksheets()) {
     const nome = sheet.getName();
-    let restaurar: () => void = () => {};
+    let modo = "nada";
+    let opcoes: ExcelScript.WorksheetProtectionOptions = {};
     try {
       const passos = planejar(sheet);
       if (!passos) continue;
-      restaurar = liberar(sheet);
+      opcoes = sheet.getProtection().getSavedOptions();
+      modo = liberar(sheet);
       const antes = sheet.getRange().getConditionalFormats().length;
       sheet.getRange().clearAllConditionalFormats();
       // cada regra nova entra no topo da prioridade, por isso cria da última para a primeira
@@ -227,8 +236,11 @@ function main(workbook: ExcelScript.Workbook) {
       resumo.push(`OK   ${nome}: ${antes} regras -> ${passos.length}`);
     } catch (erro) {
       resumo.push(`ERRO ${nome}: ${erro}`);
-    } finally {
-      try { restaurar(); } catch (erro) { resumo.push(`ATENÇÃO ${nome}: não consegui proteger de novo (${erro})`); }
+    }
+    try {
+      restaurar(sheet, modo, opcoes);
+    } catch (erro) {
+      resumo.push(`ATENÇÃO ${nome}: não consegui proteger de novo (${erro})`);
     }
   }
   console.log(resumo.join("\n"));
