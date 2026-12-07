@@ -1,0 +1,11 @@
+let
+    Caminho = "G:\Controle de Qualidade - Quarentena\Quarentena CQPA V1.xlsx",
+    Arquivo = Excel.Workbook(File.Contents(Caminho), null, true),
+    Quarentena = Arquivo{[Item = "QUARENTENA", Kind = "Sheet"]}[Data],
+    APartirDoCabecalho = Table.Skip(Quarentena, each not List.Contains(Record.FieldValues(_), "Lote PA")),
+    ComCabecalho = Table.PromoteHeaders(APartirDoCabecalho, [PromoteAllScalars = true]),
+    Colunas = Table.SelectColumns(ComCabecalho, {"Código", "Lote PA", "Previsão DU", "Cluster Disp. Inicial", "Cluster Disp. Atual"}),
+    Renomeadas = Table.RenameColumns(Colunas, {{"Previsão DU", "Data Lib CQ"}, {"Cluster Disp. Inicial", "Cluster Inicial"}, {"Cluster Disp. Atual", "Cluster Atual"}}),
+    SoComDados = Table.SelectRows(Renomeadas, each [Código] <> null or [Lote PA] <> null)
+in
+    SoComDados
