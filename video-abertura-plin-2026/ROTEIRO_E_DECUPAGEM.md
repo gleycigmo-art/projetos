@@ -13,7 +13,7 @@ Versão 1 (corte de aprovação), 10/12/2026
 |---|---|
 | Duração | 3min09s (189 s). Fica dentro do limite de 3min30s e ajustada ao tempo real da narração, sem acelerar a voz |
 | Formato | 16:9 horizontal, 1920×1080 (Full HD), 30 fps, H.264 High, áudio AAC 48 kHz estéreo |
-| Master | Arquivo de alta taxa de bits (≈25 Mbps) para exibição em telão |
+| Master | Arquivo de alta taxa de bits (≈15 Mbps, H.264) para exibição em telão; prévia leve de ≈3,8 Mbps |
 | Estilo | Motion graphics procedural: partículas, redes de conexão, ondas 3D, feixes volumétricos e fotos reais com molduras tecnológicas |
 | Tipografia | Inter Display (Black, ExtraBold, Bold, SemiBold) e Inter, como camadas gráficas (sem texto gerado por IA) |
 | Paleta | Azul-marinho `#030616`, azul-escuro `#0A1640`, azul elétrico `#2980FF`, ciano `#66D1FF`, roxo `#9447FF`, branco e dourado sutil `#FFCC6B` só no Prêmio FIEG |
