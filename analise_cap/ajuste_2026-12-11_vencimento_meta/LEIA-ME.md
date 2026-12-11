@@ -10,7 +10,7 @@ Base: `MFV_CQPA_2026_Oficial_11.12.xlsb`.
    - `Vence depois`: depois do domingo
    - `Sem previsão`: sem data
 2. **`SRC_DEM_SEMANAL`:** passa a ler também a coluna Situação Meta.
-3. **`DEMANDA_MPR` (visão semanal):** soma, por método, os lotes "Vence na semana" e "Já vencido". Na visão mensal essas colunas ficam vazias.
+3. **`DEMANDA_MPR` (visão semanal):** soma, por método, os lotes "Vence na semana" e "Já vencido". Na visão mensal essas colunas ficam vazias. Além disso, **AG** no Cluster Disp. Atual passa a contar como crítico (junto com Crítico DDE e Crítico PV) no % Críticos.
 4. **`CAP_PROPOSTA`:** duas colunas novas no fim, **% Vence na Semana** e **% Já Vencido**. As duas são calculadas sobre a Soma Demanda Media da própria linha, com os mesmos métodos usados na demanda e o mesmo caminho do "% Críticos". Na visão mensal ficam em branco.
 
 Como o filtro saiu, a demanda semanal da CAP passa a contar todos os lotes. Isso também vale para o rodapé e para as tabelas dinâmicas da aba Tabela_DemandaSemanal. Por isso CM, HC e carregamento da visão semanal sobem em relação ao arquivo de 11/12.

@@ -75,6 +75,10 @@ s = troca(s, '''                {"Qtde de Lotes", type number}, {"Cluster Disp. 
 
 # ═════════════════════════ DEMANDA_MPR ═════════════════════════
 d = corpo('DEMANDA_MPR')
+# ★ 11/12: "AG" no Cluster Disp. Atual também conta como crítico
+d = troca(d, '''    ClustersCriticos = {"CRÍTICO DDE", "CRÍTICO PV"},''',
+'''    // ★ 11/12: AG também conta como crítico
+    ClustersCriticos = {"CRÍTICO DDE", "CRÍTICO PV", "AG"},''')
 d = troca(d, '''            ComCritica  = Table.AddColumn(ComPeriodos, "Demanda_Critica", each null, type nullable number)
         in
             ComCritica,''', '''            ComCritica  = Table.AddColumn(ComPeriodos, "Demanda_Critica", each null, type nullable number),

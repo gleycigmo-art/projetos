@@ -2,7 +2,8 @@ let
     NivelDeVisao = FILTRO_PERIODO[NivelDeVisao],
  
     // Clusters considerados críticos (comparação sem diferenciar maiúsc./minúsc. e espaços)
-    ClustersCriticos = {"CRÍTICO DDE", "CRÍTICO PV"},
+    // ★ 11/12: AG também conta como crítico
+    ClustersCriticos = {"CRÍTICO DDE", "CRÍTICO PV", "AG"},
  
     // ===================== RAMO MENSAL =====================
     ResultadoMensal =
@@ -37,7 +38,7 @@ let
             Colunas     = Table.SelectColumns(SRC_DEM_SEMANAL,
                               {"Semana Chave", "MÉTODO DOCNIX", "Cod", "Qtde de Lotes", "Cluster Disp. Atual", "Situação Meta"}),
             Filtrado    = Table.SelectRows(Colunas, each [#"Semana Chave"] = SemanaChave),
-            // ★ lotes críticos da linha (Crítico DDE / Crítico PV)
+            // ★ lotes críticos da linha (Crítico DDE / Crítico PV / AG)
             ComCrit     = Table.AddColumn(Filtrado, "Qtde_Crit",
                               each let c = [#"Cluster Disp. Atual"]
                                    in if c <> null
